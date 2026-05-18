@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบเช็คอิน - เข้าสู่ระบบ</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --text:#1a1a18;--green:#2d7a4f;--blue:#1a5fa8;--border:#e5e5e0;--bg:#f7f7f5;
+  }
+  body{
+    font-family:'Sarabun',sans-serif;background:linear-gradient(135deg,#2d7a4f 0%,#1a5fa8 100%);
+    min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1rem;
+  }
+  .login-card{
+    background:#fff;border-radius:16px;padding:2rem;max-width:500px;width:100%;
+    box-shadow:0 20px 60px rgba(0,0,0,.15);text-align:center;
+  }
+  .logo{font-size:48px;margin-bottom:8px}
+  h1{font-size:24px;font-weight:600;color:var(--text);margin-bottom:4px}
+  .subtitle{font-size:14px;color:#888;margin-bottom:2rem}
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:0}
+  .mode-btn{
+    padding:1.5rem;border:2px solid var(--border);border-radius:12px;
+    background:#fff;cursor:pointer;transition:.2s;font-family:'Sarabun',sans-serif;
+    text-decoration:none;color:var(--text);display:flex;flex-direction:column;
+    align-items:center;gap:10px;
+  }
+  .mode-btn:hover{border-color:currentColor;transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.1)}
+  .mode-btn.admin{border-color:var(--blue);color:var(--blue)}
+  .mode-btn.user{border-color:var(--green);color:var(--green)}
+  .mode-icon{font-size:32px}
+  .mode-title{font-size:15px;font-weight:600}
+  .mode-desc{font-size:12px;color:#888;text-align:center}
+  .note{
+    background:#f0f7ff;border-left:3px solid var(--blue);border-radius:4px;
+    padding:10px 12px;font-size:12px;color:#0C447C;margin-top:1.5rem;text-align:left;
+  }
+</style>
+</head>
+<body>
+<div class="login-card">
+  <div class="logo">📍</div>
+  <h1>ระบบเช็คอิน</h1>
+  <p class="subtitle">เลือกสิทธิ์การเข้าใช้งาน</p>
+  
+  <div class="modes">
+    <button class="mode-btn admin" onclick="goAdmin()">
+      <div class="mode-icon">👨‍💼</div>
+      <div class="mode-title">Admin</div>
+      <div class="mode-desc">ดูข้อมูลทั้งหมด จัดการพนักงาน</div>
+    </button>
+    <button class="mode-btn user" onclick="goUser()">
+      <div class="mode-icon">👤</div>
+      <div class="mode-title">User</div>
+      <div class="mode-desc">เช็คอิน/เช็คเอ้าท์อย่างเดียว</div>
+    </button>
+  </div>
+  
+  <div class="note">
+    <strong>💡 ทีป:</strong> Admin ต้องใส่รหัสผ่าน, User ไม่ต้องรหัสผ่าน
+  </div>
+</div>
+
+<script>
+function goAdmin(){
+  const pw = prompt('🔐 กรุณาใส่รหัสผ่าน Admin:\n\n(ค่าเริ่มต้น: admin123)');
+  if(pw === null) return;
+  if(pw !== 'admin123'){
+    alert('❌ รหัสผ่านไม่ถูกต้อง');
+    return;
+  }
+  sessionStorage.setItem('admin_auth','true');
+  window.location.href='checkin-app.html?mode=admin';
+}
+
+function goUser(){
+  sessionStorage.removeItem('admin_auth');
+  window.location.href='checkin-app.html?mode=user';
+}
+</script>
+</body>
+</html>

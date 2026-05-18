@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบเช็คอิน</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#f7f7f5;--card:#fff;--border:#e5e5e0;--text:#1a1a18;--muted:#888;
+    --green:#2d7a4f;--green-light:#e8f5ee;--red:#c0392b;--red-light:#fdf0ef;
+    --amber:#b5690a;--amber-light:#fef3e2;--blue:#1a5fa8;--blue-light:#e8f0fb;
+  }
+  body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+  .app{max-width:680px;margin:0 auto;padding:1rem}
+  .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem}
+  h1{font-size:18px;font-weight:600}
+  .btn-logout{padding:5px 12px;font-size:12px;border:1px solid var(--border);border-radius:8px;background:var(--red-light);color:var(--red);cursor:pointer;font-family:'Sarabun',sans-serif}
+  .btn-logout:hover{background:var(--red);color:#fff}
+  .tabs{display:flex;gap:4px;margin-bottom:1.25rem;background:var(--border);padding:3px;border-radius:10px}
+  .tab{flex:1;padding:7px;font-size:13px;font-family:'Sarabun',sans-serif;border:none;background:none;border-radius:8px;cursor:pointer;color:var(--muted);transition:.15s}
+  .tab.active{background:#fff;color:var(--text);font-weight:500}
+  .tab.hidden{display:none}
+  .page{display:none}.page.active{display:block}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:.875rem}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:1rem}
+  .metric{background:var(--bg);border-radius:10px;padding:.875rem;text-align:center}
+  .metric-label{font-size:11px;color:var(--muted);margin-bottom:3px}
+  .metric-val{font-size:22px;font-weight:600}
+  .badge{display:inline-flex;align-items:center;gap:3px;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:500}
+  .badge-green{background:var(--green-light);color:var(--green)}
+  .badge-red{background:var(--red-light);color:var(--red)}
+  .badge-amber{background:var(--amber-light);color:var(--amber)}
+  .badge-blue{background:var(--blue-light);color:var(--blue)}
+  .emp-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}
+  .emp-row:last-child{border-bottom:none}
+  .avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0}
+  .emp-info{flex:1;min-width:0}
+  .emp-name{font-size:14px;font-weight:500}
+  .emp-sub{font-size:11px;color:var(--muted)}
+  select,input{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:14px;font-family:'Sarabun',sans-serif;background:#fff;color:var(--text);margin-bottom:8px}
+  .btn{padding:7px 16px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:'Sarabun',sans-serif;cursor:pointer;color:var(--text);background:#fff;transition:.15s}
+  .btn:hover{background:var(--bg)}
+  .btn-primary{background:var(--text);color:#fff;border-color:var(--text)}
+  .btn-primary:hover{opacity:.85}
+  .btn-danger{color:var(--red);border-color:#f5c0bc}
+  .btn-danger:hover{background:var(--red-light)}
+  .btn-green{background:var(--green);color:#fff;border-color:var(--green)}
+  .btn-green:hover{opacity:.85}
+  .checkin-center{text-align:center;padding:1.25rem 0}
+  .clock{font-size:38px;font-weight:600;letter-spacing:1px;margin:8px 0}
+  .loc{font-size:12px;color:var(--muted);margin-bottom:14px}
+  .btns-row{display:flex;gap:10px;justify-content:center}
+  .section-title{font-size:14px;font-weight:500;margin-bottom:10px;color:var(--muted)}
+  .log-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}
+  .log-row:last-child{border-bottom:none}
+  .salary-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px}
+  .salary-row:last-child{border-bottom:none}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--text);color:#fff;padding:9px 20px;border-radius:20px;font-size:13px;font-family:'Sarabun',sans-serif;opacity:0;transition:.3s;pointer-events:none;z-index:999}
+  .toast.show{opacity:1}
+  .empty{text-align:center;color:var(--muted);padding:1.5rem;font-size:13px}
+  .add-form{display:none;margin-bottom:.875rem}
+  .add-form.open{display:block}
+  .status-bar{background:var(--blue-light);color:var(--blue);border-radius:8px;padding:7px 12px;font-size:12px;margin-bottom:.875rem;display:none}
+  .status-bar.show{display:block}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1 id="title">📍 ระบบเช็คอิน</h1>
+    <button class="btn-logout" id="logout-btn" style="display:none" onclick="logout()">ออกจากระบบ</button>
+  </div>
+
+  <div id="status-bar" class="status-bar"></div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('checkin',this)">เช็คอิน</button>
+    <button class="tab" id="tab-employees" onclick="switchTab('employees',this)">พนักงาน</button>
+    <button class="tab" id="tab-logs" onclick="switchTab('logs',this)">บันทึก</button>
+    <button class="tab" id="tab-salary" onclick="switchTab('salary',this)">รายได้</button>
+  </div>
+
+  <!-- CHECK IN -->
+  <div id="page-checkin" class="page active">
+    <div class="card checkin-center">
+      <div style="font-size:12px;color:var(--muted)">เวลาปัจจุบัน</div>
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="loc" id="loc-text">กำลังระบุตำแหน่ง...</div>
+      <select id="checkin-emp" style="max-width:280px;margin:0 auto 12px">
+        <option value="">-- เลือกพนักงาน --</option>
+      </select>
+      <div class="btns-row">
+        <button class="btn btn-green" onclick="doCheckIn()">✓ เช็คอิน</button>
+        <button class="btn btn-danger" onclick="doCheckOut()">✗ เช็คเอ้าท์</button>
+      </div>
+    </div>
+    <div class="section-title">สถานะวันนี้</div>
+    <div class="card" style="padding:.75rem 1.25rem"><div id="today-list"><div class="empty">ยังไม่มีการเช็คอินวันนี้</div></div></div>
+  </div>
+
+  <!-- EMPLOYEES -->
+  <div id="page-employees" class="page">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.875rem">
+      <div style="font-size:14px;font-weight:500">พนักงาน <span id="emp-count" style="color:var(--muted);font-weight:400;font-size:13px"></span></div>
+      <button class="btn btn-primary" id="btn-add-emp" style="display:none" onclick="toggleAddForm()">+ เพิ่มพนักงาน</button>
+    </div>
+    <div id="add-form" class="card add-form">
+      <div style="font-size:13px;font-weight:500;margin-bottom:10px">เพิ่มพนักงานใหม่</div>
+      <input id="new-name" placeholder="ชื่อ-นามสกุล">
+      <input id="new-pos" placeholder="ตำแหน่ง">
+      <input id="new-rate" type="number" placeholder="อัตราค่าจ้าง (บาท/ชั่วโมง)">
+      <input id="new-start" placeholder="เวลาเริ่มงาน เช่น 08:00">
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-primary" onclick="addEmployee()">บันทึก</button>
+        <button class="btn" onclick="toggleAddForm()">ยกเลิก</button>
+      </div>
+    </div>
+    <div class="card" style="padding:.75rem 1.25rem"><div id="emp-list"><div class="empty">กำลังโหลด...</div></div></div>
+  </div>
+
+  <!-- LOGS -->
+  <div id="page-logs" class="page">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.875rem">
+      <div style="font-size:14px;font-weight:500">บันทึกการเข้างาน</div>
+      <select id="log-filter" style="width:auto;margin:0;font-size:13px" onchange="renderLogs()">
+        <option value="">ทุกคน</option>
+      </select>
+    </div>
+    <div class="card" style="padding:.75rem 1.25rem"><div id="log-list"><div class="empty">กำลังโหลด...</div></div></div>
+  </div>
+
+  <!-- SALARY -->
+  <div id="page-salary" class="page">
+    <div class="grid3">
+      <div class="metric"><div class="metric-label">พนักงาน</div><div class="metric-val" id="s-total">-</div></div>
+      <div class="metric"><div class="metric-label">ชั่วโมงรวม</div><div class="metric-val" id="s-hours">-</div></div>
+      <div class="metric"><div class="metric-label">ค่าจ้างรวม</div><div class="metric-val" id="s-pay" style="font-size:16px">-</div></div>
+    </div>
+    <div class="section-title">สรุปรายได้</div>
+    <div class="card" style="padding:.75rem 1.25rem"><div id="salary-list"><div class="empty">กำลังโหลด...</div></div></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPABASE_URL = 'https://dtfkernpiwdrekwubukd.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_ONOZaBNPlw4xOTdEprtDmw_y-09ywUZ';
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const COLORS = [
+  {bg:'#EEEDFE',text:'#3C3489'},{bg:'#E1F5EE',text:'#085041'},
+  {bg:'#FAECE7',text:'#712B13'},{bg:'#E6F1FB',text:'#0C447C'},
+  {bg:'#EAF3DE',text:'#27500A'},{bg:'#FAEEDA',text:'#633806'},
+  {bg:'#FBEAF0',text:'#72243E'}
+];
+
+let employees = [];
+let logs = [];
+let userLat = null, userLng = null;
+const params = new URLSearchParams(window.location.search);
+const MODE = params.get('mode') || 'user';
+const IS_ADMIN = MODE === 'admin';
+
+function getColor(id){ const i=(id-1)%COLORS.length; return COLORS[Math.max(0,i)]; }
+function initials(name){ const p=name.trim().split(' '); return p.length>=2?p[0][0]+p[1][0]:name.slice(0,2); }
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2500); }
+function setStatus(msg){ const el=document.getElementById('status-bar'); if(msg){el.textContent=msg;el.classList.add('show');}else{el.classList.remove('show');} }
+
+function logout(){
+  sessionStorage.removeItem('admin_auth');
+  window.location.href='checkin-login.html';
+}
+
+function setupUI(){
+  if(IS_ADMIN){
+    // ========== ADMIN MODE ==========
+    document.getElementById('title').textContent = '📊 Admin Dashboard';
+    document.getElementById('logout-btn').style.display = 'block';
+    document.getElementById('btn-add-emp').style.display = 'block';  // ADMIN ONLY: เพิ่มพนักงาน
+    document.getElementById('tab-logs').classList.remove('hidden');   // ADMIN ONLY: ดูบันทึก
+    document.getElementById('tab-salary').classList.remove('hidden'); // ADMIN ONLY: ดูรายได้
+    document.getElementById('tab-employees').classList.remove('hidden'); // ADMIN ONLY: จัดการพนักงาน
+  } else {
+    // ========== USER MODE ==========
+    document.getElementById('title').textContent = '📍 เช็คอิน';
+    document.getElementById('logout-btn').style.display = 'block';
+    document.getElementById('btn-add-emp').style.display = 'none';   // USER: ซ่อนปุ่มเพิ่ม
+    document.getElementById('tab-logs').classList.add('hidden');      // USER: ซ่อนแท็บบันทึก
+    document.getElementById('tab-salary').classList.add('hidden');    // USER: ซ่อนแท็บรายได้
+    document.getElementById('tab-employees').classList.add('hidden'); // USER: ซ่อนแท็บจัดการพนักงาน
+  }
+}
+
+function tick(){ document.getElementById('clock').textContent = new Date().toLocaleTimeString('th-TH'); }
+setInterval(tick,1000); tick();
+
+if(navigator.geolocation){
+  navigator.geolocation.getCurrentPosition(p=>{
+    userLat=p.coords.latitude.toFixed(5);
+    userLng=p.coords.longitude.toFixed(5);
+    document.getElementById('loc-text').textContent=`📍 ${userLat}, ${userLng}`;
+  },()=>{ document.getElementById('loc-text').textContent='ไม่สามารถระบุตำแหน่งได้'; });
+}
+
+async function initDB(){
+  setStatus('กำลังเชื่อมต่อ Supabase...');
+  try {
+    await loadEmployees();
+    await loadLogs();
+    setStatus('');
+    toast('เชื่อมต่อสำเร็จ ✓');
+  } catch(e){
+    setStatus('เกิดข้อผิดพลาด: '+e.message);
+  }
+}
+
+async function loadEmployees(){
+  const {data,error} = await db.from('employees').select('*').order('id');
+  if(error) throw error;
+  employees = data||[];
+  renderEmployees();
+  renderSelects();
+}
+
+async function loadLogs(){
+  const {data,error} = await db.from('attendance_logs').select('*').order('id',{ascending:false});
+  if(error) throw error;
+  logs = data||[];
+  renderTodayStatus();
+  renderLogs();
+  renderSalary();
+}
+
+function renderSelects(){
+  const sel = document.getElementById('checkin-emp');
+  const lf = document.getElementById('log-filter');
+  sel.innerHTML = '<option value="">-- เลือกพนักงาน --</option>';
+  lf.innerHTML = '<option value="">ทุกคน</option>';
+  employees.forEach(e=>{
+    sel.innerHTML += `<option value="${e.id}">${e.name}</option>`;
+    lf.innerHTML += `<option value="${e.id}">${e.name}</option>`;
+  });
+}
+
+function renderEmployees(){
+  document.getElementById('emp-count').textContent = `(${employees.length}/20)`;
+  const el = document.getElementById('emp-list');
+  if(!employees.length){ el.innerHTML='<div class="empty">ยังไม่มีพนักงาน</div>'; return; }
+  el.innerHTML = employees.map(emp=>{
+    const c=getColor(emp.id);
+    return `<div class="emp-row">
+      <div class="avatar" style="background:${c.bg};color:${c.text}">${initials(emp.name)}</div>
+      <div class="emp-info">
+        <div class="emp-name">${emp.name}</div>
+        <div class="emp-sub">${emp.position||'-'} · ฿${emp.hourly_rate||0}/ชม. · เริ่ม ${emp.start_time||'-'}</div>
+      </div>
+      ${IS_ADMIN?`<button class="btn btn-danger" style="padding:4px 10px;font-size:12px" onclick="removeEmployee(${emp.id})">ลบ</button>`:''}
+    </div>`;
+  }).join('');
+}
+
+function renderTodayStatus(){
+  const today = new Date().toLocaleDateString('th-TH');
+  const todayLogs = logs.filter(l=>l.work_date===today);
+  const el = document.getElementById('today-list');
+  if(!todayLogs.length){ el.innerHTML='<div class="empty">ยังไม่มีการเช็คอินวันนี้</div>'; return; }
+  el.innerHTML = todayLogs.map(l=>{
+    const emp = employees.find(e=>e.id===l.employee_id);
+    if(!emp) return '';
+    const c=getColor(emp.id);
+    const badge = l.check_out
+      ? `<span class="badge badge-green">✓ ${l.hours_worked?.toFixed(1)}h</span>`
+      : l.is_late
+        ? `<span class="badge badge-amber">⚠ สาย</span>`
+        : `<span class="badge badge-blue">◉ ทำงาน</span>`;
+    return `<div class="emp-row">
+      <div class="avatar" style="background:${c.bg};color:${c.text}">${initials(emp.name)}</div>
+      <div class="emp-info">
+        <div class="emp-name">${emp.name}</div>
+        <div class="emp-sub">เข้า ${l.check_in}${l.check_out?' · ออก '+l.check_out:''}${l.latitude?' · 📍':''}</div>
+      </div>
+      ${badge}
+    </div>`;
+  }).join('');
+}
+
+function renderLogs(){
+  const filter = parseInt(document.getElementById('log-filter').value)||null;
+  const filtered = filter ? logs.filter(l=>l.employee_id===filter) : logs;
+  const el = document.getElementById('log-list');
+  if(!filtered.length){ el.innerHTML='<div class="empty">ยังไม่มีข้อมูล</div>'; return; }
+  el.innerHTML = filtered.slice(0,50).map(l=>{
+    const emp=employees.find(e=>e.id===l.employee_id);
+    if(!emp) return '';
+    const c=getColor(emp.id);
+    const lateTag = l.is_late
+      ? `<span class="badge badge-amber">สาย</span>`
+      : `<span class="badge badge-green">ตรงเวลา</span>`;
+    const mapLink = l.latitude && l.longitude 
+      ? `<a href="https://www.google.com/maps?q=${l.latitude},${l.longitude}" target="_blank" style="cursor:pointer;color:var(--blue);font-weight:500;text-decoration:none" title="เปิด Google Maps">📍</a>`
+      : '';
+    return `<div class="log-row">
+      <div class="avatar" style="width:28px;height:28px;background:${c.bg};color:${c.text};font-size:10px">${initials(emp.name)}</div>
+      <div style="flex:1">
+        <div style="font-weight:500">${emp.name} <span style="font-weight:400;color:var(--muted);font-size:11px">${l.work_date}</span></div>
+        <div style="color:var(--muted);font-size:11px">เข้า ${l.check_in}${l.check_out?' · ออก '+l.check_out+(l.hours_worked?' · '+l.hours_worked.toFixed(1)+'h':''):' · ยังทำงานอยู่'}${mapLink?` · ${mapLink}`:''}</div>
+      </div>
+      ${lateTag}
+    </div>`;
+  }).join('');
+}
+
+function renderSalary(){
+  let totalH=0, totalP=0;
+  const rows = employees.map(emp=>{
+    const empLogs = logs.filter(l=>l.employee_id===emp.id && l.check_out);
+    const hours = empLogs.reduce((s,l)=>s+(l.hours_worked||0),0);
+    const pay = hours*(emp.hourly_rate||0);
+    const late = logs.filter(l=>l.employee_id===emp.id && l.is_late).length;
+    totalH+=hours; totalP+=pay;
+    const c=getColor(emp.id);
+    return `<div class="salary-row">
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="avatar" style="width:30px;height:30px;background:${c.bg};color:${c.text};font-size:11px">${initials(emp.name)}</div>
+        <div>
+          <div style="font-weight:500;font-size:13px">${emp.name}</div>
+          <div style="font-size:11px;color:var(--muted)">${hours.toFixed(1)} ชม. · ฿${emp.hourly_rate||0}/ชม.${late?' · ⚠ สาย '+late+' ครั้ง':''}</div>
+        </div>
+      </div>
+      <div style="font-weight:600">฿${pay.toLocaleString('th-TH',{maximumFractionDigits:0})}</div>
+    </div>`;
+  });
+  document.getElementById('s-total').textContent=employees.length;
+  document.getElementById('s-hours').textContent=totalH.toFixed(1);
+  document.getElementById('s-pay').textContent='฿'+totalP.toLocaleString('th-TH',{maximumFractionDigits:0});
+  document.getElementById('salary-list').innerHTML=rows.join('')||'<div class="empty">ยังไม่มีข้อมูล</div>';
+}
+
+function isLate(emp, now){
+  if(!emp.start_time) return false;
+  const [h,m]=emp.start_time.split(':').map(Number);
+  return now.getHours()>h||(now.getHours()===h&&now.getMinutes()>m+5);
+}
+
+function calcHours(inTime, outTime){
+  const toMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m;};
+  return Math.max(0,(toMin(outTime)-toMin(inTime))/60);
+}
+
+async function doCheckIn(){
+  const empId=parseInt(document.getElementById('checkin-emp').value);
+  if(!empId){toast('กรุณาเลือกพนักงาน');return;}
+  const emp=employees.find(e=>e.id===empId);
+  const now=new Date();
+  const timeStr=now.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+  const dateStr=now.toLocaleDateString('th-TH');
+  const existing=logs.find(l=>l.employee_id===empId&&l.work_date===dateStr&&!l.check_out);
+  if(existing){toast(`${emp.name} เช็คอินไปแล้ว ${existing.check_in}`);return;}
+  const late=isLate(emp,now);
+  const {data,error}=await db.from('attendance_logs').insert({
+    employee_id:empId, work_date:dateStr, check_in:timeStr,
+    is_late:late, latitude:userLat, longitude:userLng
+  }).select().single();
+  if(error){toast('เกิดข้อผิดพลาด: '+error.message);return;}
+  logs.unshift(data);
+  renderTodayStatus();
+  document.getElementById('checkin-emp').value='';
+  toast(`✓ ${emp.name} เช็คอิน ${timeStr}${late?' ⚠ สาย':''}`);
+}
+
+async function doCheckOut(){
+  const empId=parseInt(document.getElementById('checkin-emp').value);
+  if(!empId){toast('กรุณาเลือกพนักงาน');return;}
+  const emp=employees.find(e=>e.id===empId);
+  const now=new Date();
+  const timeStr=now.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+  const dateStr=now.toLocaleDateString('th-TH');
+  const log=logs.find(l=>l.employee_id===empId&&l.work_date===dateStr&&!l.check_out);
+  if(!log){toast(`${emp.name} ยังไม่ได้เช็คอินวันนี้`);return;}
+  const hours=calcHours(log.check_in,timeStr);
+  const {data,error}=await db.from('attendance_logs').update({check_out:timeStr,hours_worked:hours}).eq('id',log.id).select().single();
+  if(error){toast('เกิดข้อผิดพลาด: '+error.message);return;}
+  const idx=logs.findIndex(l=>l.id===log.id);
+  if(idx>=0) logs[idx]=data;
+  renderTodayStatus();
+  renderSalary();
+  document.getElementById('checkin-emp').value='';
+  toast(`✓ ${emp.name} เช็คเอ้าท์ ${timeStr} · ${hours.toFixed(1)}h`);
+}
+
+// ========== ADMIN ONLY FUNCTIONS ==========
+function toggleAddForm(){
+  if(!IS_ADMIN) return; // USER: ซ่อน
+  const f=document.getElementById('add-form');
+  f.classList.toggle('open');
+}
+
+async function addEmployee(){
+  if(!IS_ADMIN){ toast('Admin only'); return; } // USER: ห้ามเพิ่ม
+  if(employees.length>=20){toast('พนักงานครบ 20 คนแล้ว');return;}
+  const name=document.getElementById('new-name').value.trim();
+  const pos=document.getElementById('new-pos').value.trim();
+  const rate=parseFloat(document.getElementById('new-rate').value)||0;
+  const start=document.getElementById('new-start').value.trim();
+  if(!name){toast('กรุณากรอกชื่อ');return;}
+  const {data,error}=await db.from('employees').insert({name,position:pos,hourly_rate:rate,start_time:start}).select().single();
+  if(error){toast('เกิดข้อผิดพลาด: '+error.message);return;}
+  employees.push(data);
+  renderEmployees();
+  renderSelects();
+  toggleAddForm();
+  ['new-name','new-pos','new-rate','new-start'].forEach(id=>document.getElementById(id).value='');
+  toast('✓ เพิ่มพนักงานสำเร็จ');
+}
+
+async function removeEmployee(id){
+  if(!IS_ADMIN){ toast('Admin only'); return; } // USER: ห้ามลบ
+  if(!confirm('ลบพนักงานนี้?')) return;
+  const {error}=await db.from('employees').delete().eq('id',id);
+  if(error){toast('เกิดข้อผิดพลาด: '+error.message);return;}
+  employees=employees.filter(e=>e.id!==id);
+  renderEmployees();
+  renderSelects();
+  toast('ลบพนักงานแล้ว');
+}
+
+function switchTab(t,btn){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('page-'+t).classList.add('active');
+  if(t==='logs') renderLogs();
+  if(t==='salary') renderSalary();
+}
+
+setupUI();
+initDB();
+</script>
+</body>
+</html>
